@@ -363,6 +363,11 @@ bool p25_recorder_impl::start(Call *call) {
     if (conventional) {
       Call_conventional *conventional_call = dynamic_cast<Call_conventional *>(call);
       squelch_db = conventional_call->get_squelch_db();
+      if (qpsk_mod) {
+        qpsk_p25_decode->set_nac(conventional_call->get_nac());
+      } else {
+        fsk4_p25_decode->set_nac(conventional_call->get_nac());
+      }
       if (conventional_call->get_signal_detection()) {
         set_enabled(false);
       } else {

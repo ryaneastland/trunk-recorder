@@ -59,6 +59,7 @@ public:
   std::vector<Transmission> get_transmission_list();
   void set_source(long src);
   void set_xor_mask(const char *mask);
+  void set_nac(unsigned long nac);
   void switch_tdma(bool phase2_tdma);
   void start(Call *call);
   double since_last_write();

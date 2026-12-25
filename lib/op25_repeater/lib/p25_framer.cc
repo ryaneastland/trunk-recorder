@@ -108,7 +108,7 @@ bool p25_framer::nid_codeword(uint64_t acc) {
     // Validate NAC meets expectations. NAC values of 0, 0xf7e, 0xf7f pass all traffic
     if ((d_expected_nac != 0) && (d_expected_nac != 0xf7e) && (d_expected_nac != 0xf7f) && (nac != d_expected_nac)) {
         d_unexpected_nac++;
-        if (d_unexpected_nac >= 3) { // isolated occureence may be bit errors, repetitive is probably mis-configuration
+        if ((d_debug >= 10) && (d_unexpected_nac >= 3)) { // isolated occureence may be bit errors, repetitive is probably mis-configuration
             fprintf(stderr, "%s p25_framer::nid_codeword: NAC check fail: received=%03x, expected=%03x\n", logts.get(d_msgq_id), nac, d_expected_nac);
         }
         return false;

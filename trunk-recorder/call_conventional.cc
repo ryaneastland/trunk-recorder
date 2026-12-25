@@ -5,10 +5,14 @@
 #include <boost/algorithm/string.hpp>
 #include <chrono>
 
-Call_conventional::Call_conventional(long t, double f, System *s, Config c, double squelch_db, bool signal_detection) : Call_impl(t, f, s, c) {
+Call_conventional::Call_conventional(long t, double f, System *s, Config c, double squelch_db, bool signal_detection, unsigned long nac) : Call_impl(t, f, s, c) {
   this->squelch_db = squelch_db;
   this->signal_detection = signal_detection;
+  this->nac = nac;
   BOOST_LOG_TRIVIAL(info) << "[" << sys->get_short_name() << "]\tFreq: " << format_freq(f) << "\tSquelch: " << squelch_db << " dB\tSignal Detection: " << signal_detection;
+  if (nac != 0) {
+    BOOST_LOG_TRIVIAL(info) << "[" << sys->get_short_name() << "]\tFreq: " << format_freq(f) << "\tOnly recording NAC: " << std::hex << std::uppercase << nac << std::nouppercase << std::dec;
+  }
 }
 
 void Call_conventional::restart_call() {
@@ -64,4 +68,8 @@ double Call_conventional::get_squelch_db() {
 
 bool Call_conventional::get_signal_detection() {
   return signal_detection;
+}
+
+unsigned long Call_conventional::get_nac() {
+  return nac;
 }

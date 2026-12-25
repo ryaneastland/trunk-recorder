@@ -113,6 +113,18 @@ void Talkgroups::load_talkgroups(int sys_num, std::string filename) {
   BOOST_LOG_TRIVIAL(info) << "Read " << lines_pushed << " talkgroups.";
 }
 
+// NACs are written in hex, with or without a leading 0x
+static bool parse_nac(std::string nac_str, unsigned long &nac) {
+  if (boost::istarts_with(nac_str, "0x")) {
+    nac_str.erase(0, 2);
+  }
+  if (nac_str.empty() || (nac_str.length() > 3) || !boost::all(nac_str, boost::is_xdigit())) {
+    return false;
+  }
+  nac = std::stoul(nac_str, nullptr, 16);
+  return true;
+}
+
 void Talkgroups::load_channels(int sys_num, std::string filename) {
 
   if (filename == "") {
@@ -125,14 +137,14 @@ void Talkgroups::load_channels(int sys_num, std::string filename) {
   format.trim({' ', '\t'});
   CSVReader reader(filename, format);
   std::vector<std::string> headers = reader.get_col_names();
-  std::vector<std::string> defined_headers = {"TG Number", "Tone", "Frequency", "Alpha Tag", "Description", "Category", "Tag", "Enable", "Comment", "Signal Detector", "Squelch"};
+  std::vector<std::string> defined_headers = {"TG Number", "Tone", "Frequency", "Alpha Tag", "Description", "Category", "Tag", "Enable", "Comment", "Signal Detector", "Squelch", "NAC"};
 
   if (headers[0] != "TG Number") {
 
     BOOST_LOG_TRIVIAL(error) << "Column Headers are required for Channel CSV files";
     BOOST_LOG_TRIVIAL(error) << "The first column must be 'TG Number'";
     BOOST_LOG_TRIVIAL(error) << "Required columns are: 'TG Number', 'Frequency'";
-    BOOST_LOG_TRIVIAL(error) << "Optional columns are: 'Alpha Tag', 'Tone', 'Description', 'Category', 'Tag', 'Enable', 'Comment', 'Signal Detector', 'Squelch'";
+    BOOST_LOG_TRIVIAL(error) << "Optional columns are: 'Alpha Tag', 'Tone', 'Description', 'Category', 'Tag', 'Enable', 'Comment', 'Signal Detector', 'Squelch', 'NAC'";
     exit(0);
   } else {
     BOOST_LOG_TRIVIAL(info) << "Found Columns: " << internals::format_row(reader.get_col_names(), ", ");
@@ -142,7 +154,7 @@ void Talkgroups::load_channels(int sys_num, std::string filename) {
     if (find(defined_headers.begin(), defined_headers.end(), headers[i]) == defined_headers.end()) {
       BOOST_LOG_TRIVIAL(error) << "Unknown column header: " << headers[i];
       BOOST_LOG_TRIVIAL(error) << "Required columns are: 'TG Number', 'Frequency'";
-      BOOST_LOG_TRIVIAL(error) << "Optional columns are: 'Alpha Tag', 'Tone', 'Description', 'Category', 'Tag', 'Enable', 'Comment', 'Signal Detector', 'Squelch'";
+      BOOST_LOG_TRIVIAL(error) << "Optional columns are: 'Alpha Tag', 'Tone', 'Description', 'Category', 'Tag', 'Enable', 'Comment', 'Signal Detector', 'Squelch', 'NAC'";
       exit(0);
     }
   }
@@ -159,6 +171,7 @@ void Talkgroups::load_channels(int sys_num, std::string filename) {
     bool signal_detector = true;
     double freq = 0;
     double tone = 0;
+    unsigned long nac = 0;
     bool enable = true;
 
     if ((reader.index_of("TG Number") >= 0) && !row["TG Number"].is_null() && row["TG Number"].is_int()) {
@@ -200,6 +213,14 @@ void Talkgroups::load_channels(int sys_num, std::string filename) {
       squelch_db = row["Squelch"].get<double>();
     }
 
+    if ((reader.index_of("NAC") >= 0) && !row["NAC"].is_null()) {
+      std::string nac_str = row["NAC"].get<std::string>();
+      if (!parse_nac(nac_str, nac)) {
+        BOOST_LOG_TRIVIAL(error) << "Invalid NAC '" << nac_str << "' for TG Number " << tg_number << " - it must be a hex value from 0 to FFF";
+        exit(0);
+      }
+    }
+
     if ((reader.index_of("Signal Detector") >= 0) && row["Signal Detector"].is_str()) {
       if (boost::iequals(row["Signal Detector"].get<std::string>(), "false")) {
         signal_detector = false;
@@ -213,7 +234,7 @@ void Talkgroups::load_channels(int sys_num, std::string filename) {
       }
     }
     if (enable) {
-      tg = new Talkgroup(sys_num, tg_number, freq, tone, alpha_tag, description, tag, group, squelch_db, signal_detector);
+      tg = new Talkgroup(sys_num, tg_number, freq, tone, alpha_tag, description, tag, group, squelch_db, signal_detector, nac);
       talkgroups.push_back(tg);
       lines_pushed++;
     }
