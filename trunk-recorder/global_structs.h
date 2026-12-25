@@ -23,6 +23,7 @@ struct Transmission {
   double freq;
   double length;
   std::string filename;
+  bool encrypted = false; // the voice could not be decrypted, so the audio is silence
 };
 
 struct Config {
@@ -157,6 +158,7 @@ struct Call_Data_t {
   std::string converted;
   std::string raw_audio_filename;
   int min_transmissions_removed;
+  int encrypted_transmissions_removed;
 
   int sys_num;
   std::string short_name;
@@ -175,6 +177,7 @@ struct Call_Data_t {
   std::vector<Transmission> transmission_list;
 
   Call_Data_Status status;
+  time_t conclusion_time;
   time_t process_call_time;
   int retry_attempt;
 
