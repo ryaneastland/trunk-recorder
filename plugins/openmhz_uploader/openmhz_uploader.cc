@@ -1,4 +1,5 @@
 #include <curl/curl.h>
+#include <fnmatch.h>
 #include <iomanip>
 #include <time.h>
 #include <vector>
@@ -14,6 +15,8 @@ struct Openmhz_System {
   std::string api_key;
   std::string short_name;
   std::string openmhz_sysid;
+  std::vector<std::string> tg_allow;
+  std::vector<std::string> tg_deny;
 };
 
 struct Openmhz_Uploader_Data {
@@ -41,6 +44,40 @@ public:
     }
     return NULL;
   }
+
+  static std::vector<std::string> load_patterns(const json &element, const char *key, const std::string &log_prefix) {
+    std::vector<std::string> patterns;
+    if (!element.contains(key)) {
+      return patterns;
+    }
+    if (!element[key].is_array()) {
+      BOOST_LOG_TRIVIAL(error) << log_prefix << key << " must be an array (e.g. [\"507*\", \"12345\"])";
+      return patterns;
+    }
+    for (const json &pattern : element[key]) {
+      if (pattern.is_string()) {
+        patterns.push_back(pattern.get<std::string>());
+      } else if (pattern.is_number_integer()) {
+        patterns.push_back(std::to_string(pattern.get<long>()));
+      }
+    }
+    return patterns;
+  }
+
+  static bool match_any(const std::string &talkgroup, const std::vector<std::string> &patterns) {
+    for (const std::string &pattern : patterns) {
+      if (fnmatch(pattern.c_str(), talkgroup.c_str(), 0) == 0) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  static bool passes_talkgroup_filter(const Openmhz_System *sys, long talkgroup) {
+    const std::string tg = std::to_string(talkgroup);
+    return (sys->tg_allow.empty() || match_any(tg, sys->tg_allow)) && !match_any(tg, sys->tg_deny);
+  }
+
   static size_t write_callback(void *contents, size_t size, size_t nmemb, void *userp) {
     ((std::string *)userp)->append((char *)contents, size * nmemb);
     return size * nmemb;
@@ -57,6 +94,12 @@ public:
 
     if (api_key.size() == 0) {
       // BOOST_LOG_TRIVIAL(error) << "[" << call_info.short_name << "]\tTG: " << talkgroup_display << "\t " << std::put_time(std::localtime(&start_time), "%c %Z") << "\tOpenMHz Upload failed, API Key not found in config for shortName";
+      return 0;
+    }
+
+    if (!passes_talkgroup_filter(sys, call_info.talkgroup)) {
+      std::string loghdr = log_header(call_info.short_name, call_info.call_num, call_info.talkgroup_display, call_info.freq);
+      BOOST_LOG_TRIVIAL(info) << loghdr << this->plugin_name << " Skipped upload due to talkgroup filter";
       return 0;
     }
 
@@ -192,6 +235,12 @@ public:
     part = curl_mime_addpart(mime);
     curl_mime_data(part, source_list_string.c_str(), CURL_ZERO_TERMINATED);
     curl_mime_name(part, "source_list");
+
+    if (call_info.unit_to_unit) {
+      part = curl_mime_addpart(mime);
+      curl_mime_data(part, "1", CURL_ZERO_TERMINATED);
+      curl_mime_name(part, "unit_to_unit");
+    }
 
     multi_handle = curl_multi_init();
 
@@ -367,6 +416,11 @@ public:
         sys.api_key = element.value("apiKey", "");
         sys.short_name = element.value("shortName", "");
         sys.openmhz_sysid = element.value("openmhzSystemId", sys.short_name);
+        sys.tg_allow = load_patterns(element, "talkgroupAllow", log_prefix);
+        sys.tg_deny = load_patterns(element, "talkgroupDeny", log_prefix);
+        if (!sys.tg_allow.empty() || !sys.tg_deny.empty()) {
+          BOOST_LOG_TRIVIAL(info) << log_prefix << "Talkgroup filters for " << sys.short_name << " allow=" << sys.tg_allow.size() << " deny=" << sys.tg_deny.size();
+        }
         regex_match(sys.api_key.c_str(), what, api_regex);
         std::string redacted_api(what[2].first, what[2].second);
         BOOST_LOG_TRIVIAL(info) << log_prefix << "Uploading calls for: " << sys.short_name << "\t OpenMHz System: " << sys.openmhz_sysid << "\t API Key: ******" << redacted_api;

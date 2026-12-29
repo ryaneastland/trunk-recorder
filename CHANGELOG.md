@@ -3,6 +3,7 @@ Trunk Recorder ChangeLog
 ### Unreleased
 * Add trunked DMR support (`"type": "dmr"`) for MOTOTRBO Capacity Plus, Capacity Max, Connect Plus and ETSI Tier III systems with a dedicated control channel; new per-slot `dmr_trunked_recorder` modelled on P25 Phase 2. LCN-to-frequency mapping can be provided explicitly via `lcnTable`, or as a `channels` candidate list that the decoder auto-claims as new LCNs appear.
 * Add `recordUnknownUnitCalls` to record Unit to Unit calls without recording other unknown talkgroups, save both sides of a Unit to Unit call as one recording, and add `unit_to_unit` to the call JSON
+* Add `talkgroupAllow` and `talkgroupDeny` to the OpenMHz uploader, and send `unit_to_unit` with Unit to Unit calls
 * Fix iqfile source ctor arg order in config.cc (center/rate/repeat were mis-ordered, leaving iqfile sources mis-configured)
 * Add optional `TR_IQ_FILE_THROTTLE_X` env var to play `iqfile` sources faster than wall-clock for offline analysis
 * Update simpstream.cc by @aaknitt in #1024
