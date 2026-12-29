@@ -76,6 +76,8 @@ public:
   virtual int get_priority() = 0;
   virtual bool get_mode() = 0;
   virtual bool get_duplex() = 0;
+  virtual bool is_unit_to_unit() = 0;
+  virtual bool is_unit_call_reply(const TrunkMessage &message) = 0;
   virtual double get_signal() = 0;
   virtual double get_noise() = 0;
   virtual int get_freq_error() = 0;

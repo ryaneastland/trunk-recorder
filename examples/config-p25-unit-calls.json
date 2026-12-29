@@ -1,0 +1,33 @@
+{
+    "ver": 2,
+    "recordUUVCalls": true,
+    "sources": [{
+        "center": 857800000,
+        "rate": 2400000,
+        "error": 0,
+        "gain": 39,
+        "digitalRecorders": 4,
+        "driver": "osmosdr",
+        "device": "rtl=0"
+    }],
+    "systems": [{
+        "control_channels": [857462500],
+        "type": "p25",
+        "shortName": "example",
+        "talkgroupsFile": "talkgroups.csv",
+        "modulation": "qpsk",
+        "recordUnknown": false,
+        "recordUnknownUnitCalls": true
+    }],
+    "plugins": [{
+        "name": "rdioscanner_uploader",
+        "library": "librdioscanner_uploader.so",
+        "server": "http://127.0.0.1:3000",
+        "systems": [{
+            "shortName": "example",
+            "systemId": 1,
+            "apiKey": "your-api-key",
+            "talkgroupDeny": ["9999999"]
+        }]
+    }]
+}

@@ -48,6 +48,10 @@ bool start_recorder(Call *call, TrunkMessage message, Config &config, System *sy
     }
   }
 
+  if (call->is_unit_to_unit() && sys->get_record_unknown_unit_calls()) {
+    override_record_unknown = true;
+  }
+
   if (!talkgroup && (sys->get_record_unknown() == false) && override_record_unknown == false) {
     call->set_state(MONITORING);
     call->set_monitoring_state(UNKNOWN_TG);
@@ -602,6 +606,18 @@ void handle_call_update(TrunkMessage message, System *sys, std::vector<Call *> &
   }
 }
 
+// Both sides of a unit to unit call share a channel, so the recorder that is already running captures the reply too.
+// Address the reply to that Call, otherwise a second recorder would start and save the same audio again.
+void match_unit_call_reply(TrunkMessage &message, std::vector<Call *> &calls) {
+  for (vector<Call *>::iterator it = calls.begin(); it != calls.end(); ++it) {
+    Call *call = *it;
+    if ((call->get_state() == RECORDING) && call->is_unit_call_reply(message)) {
+      message.talkgroup = call->get_talkgroup();
+      return;
+    }
+  }
+}
+
 void handle_message(std::vector<TrunkMessage> messages, System *sys, Config &config, std::vector<Source *> &sources, std::vector<Call *> &calls, gr::top_block_sptr &tb) {
   for (std::vector<TrunkMessage>::iterator it = messages.begin(); it != messages.end(); it++) {
     TrunkMessage message = *it;
@@ -623,12 +639,14 @@ void handle_message(std::vector<TrunkMessage> messages, System *sys, Config &con
 
     case UU_V_GRANT:
       if (config.record_uu_v_calls) {
+        match_unit_call_reply(message, calls);
         handle_call_grant(message, sys, true, config, sources, calls);
       }
       break;
 
     case UU_V_UPDATE:
       if (config.record_uu_v_calls) {
+        match_unit_call_reply(message, calls);
         handle_call_update(message, sys, calls);
       }
       break;

@@ -77,6 +77,8 @@ public:
   int get_priority();
   bool get_mode();
   bool get_duplex();
+  bool is_unit_to_unit();
+  bool is_unit_call_reply(const TrunkMessage &message);
   double get_signal();
   double get_noise();
   int get_freq_error();
@@ -125,6 +127,8 @@ protected:
   bool mode;
   bool duplex;
   bool is_analog;
+  bool unit_to_unit;
+  long unit_call_source; // The radio that placed a unit to unit call. The radio being called is the talkgroup.
   int priority;
   std::string filename;
   std::string transmission_filename;

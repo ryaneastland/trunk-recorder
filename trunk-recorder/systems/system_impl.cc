@@ -199,6 +199,7 @@ System_impl::System_impl(int sys_num) {
   d_hideEncrypted = false;
   d_monitorEncrypted = false;
   d_hideUnknown = false;
+  record_unknown_unit_calls = false;
   d_mdc_enabled = false;
   d_fsync_enabled = false;
   d_star_enabled = false;
@@ -421,6 +422,14 @@ bool System_impl::get_record_unknown() {
 
 void System_impl::set_record_unknown(bool unknown) {
   this->record_unknown = unknown;
+}
+
+bool System_impl::get_record_unknown_unit_calls() {
+  return this->record_unknown_unit_calls;
+}
+
+void System_impl::set_record_unknown_unit_calls(bool unknown) {
+  this->record_unknown_unit_calls = unknown;
 }
 
 std::string System_impl::get_system_type() {

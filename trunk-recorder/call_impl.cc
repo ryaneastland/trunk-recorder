@@ -60,6 +60,8 @@ Call_impl::Call_impl(long t, double f, System *s, Config c) {
   duplex = false;
   mode = false;
   is_analog = false;
+  unit_to_unit = false;
+  unit_call_source = -1;
   was_update = false;
   priority = 0;
   set_freq(f);
@@ -98,8 +100,10 @@ Call_impl::Call_impl(TrunkMessage message, System *s, Config c) {
   duplex = message.duplex;
   mode = message.mode;
   is_analog = false;
+  unit_to_unit = (message.message_type == UU_V_GRANT) || (message.message_type == UU_V_UPDATE);
+  unit_call_source = unit_to_unit ? message.source : -1;
   priority = message.priority;
-  if (message.message_type == GRANT) {
+  if ((message.message_type == GRANT) || (message.message_type == UU_V_GRANT)) {
     was_update = false;
   } else {
     was_update = true;
@@ -325,6 +329,17 @@ void Call_impl::set_encrypted(bool m) {
 
 bool Call_impl::get_encrypted() {
   return encrypted;
+}
+
+bool Call_impl::is_unit_to_unit() {
+  return unit_to_unit;
+}
+
+// In a unit to unit call the grant's target and source swap each time the other radio talks.
+bool Call_impl::is_unit_call_reply(const TrunkMessage &message) {
+  return unit_to_unit && (message.source == talkgroup) && (message.talkgroup == unit_call_source) &&
+         (message.sys_num == get_sys_num()) && (message.freq == curr_freq) &&
+         (message.tdma_slot == tdma_slot) && (message.phase2_tdma == phase2_tdma);
 }
 
 void Call_impl::set_emergency(bool m) {

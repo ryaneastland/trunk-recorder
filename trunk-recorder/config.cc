@@ -525,6 +525,8 @@ bool load_config(string config_file, Config &config, gr::top_block_sptr &tb, std
         BOOST_LOG_TRIVIAL(info) << "Unit Tags Mode: " << system->get_unit_tags_mode();
         system->set_record_unknown(element.value("recordUnknown", true));
         BOOST_LOG_TRIVIAL(info) << "Record Unknown Talkgroups: " << system->get_record_unknown();
+        system->set_record_unknown_unit_calls(element.value("recordUnknownUnitCalls", false));
+        BOOST_LOG_TRIVIAL(info) << "Record Unknown Unit to Unit Calls: " << system->get_record_unknown_unit_calls();
         system->set_mdc_enabled(element.value("decodeMDC", false));
         BOOST_LOG_TRIVIAL(info) << "Decode MDC: " << system->get_mdc_enabled();
         system->set_fsync_enabled(element.value("decodeFSync", false));

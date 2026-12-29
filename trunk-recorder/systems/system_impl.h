@@ -123,6 +123,7 @@ public:
   bool transmission_archive;
   bool audio_archive;
   bool record_unknown;
+  bool record_unknown_unit_calls;
   bool call_log;
 
   smartnet_impl::sptr smartnet_trunking;
@@ -199,6 +200,8 @@ public:
   void set_transmission_archive(bool) override;
   bool get_record_unknown() override;
   void set_record_unknown(bool) override;
+  bool get_record_unknown_unit_calls() override;
+  void set_record_unknown_unit_calls(bool) override;
   bool get_call_log() override;
   void set_call_log(bool) override;
   bool get_conversation_mode() override;

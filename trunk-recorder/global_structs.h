@@ -147,6 +147,7 @@ struct Call_Data_t {
   int priority;
   bool mode;
   bool duplex;
+  bool unit_to_unit;
   bool audio_archive;
   bool transmission_archive;
   bool archive_files_on_failure;

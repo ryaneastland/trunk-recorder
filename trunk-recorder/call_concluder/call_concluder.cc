@@ -801,6 +801,7 @@ int create_call_json(Call_Data_t &call_info) {
       {"priority",              call_info.priority},
       {"mode",                  int(call_info.mode)},
       {"duplex",                int(call_info.duplex)},
+      {"unit_to_unit",          int(call_info.unit_to_unit)},
       {"encrypted",             int(call_info.encrypted)},
       {"call_length",           int(std::round(call_info.length))},
       {"call_length_ms",        call_info.call_length_ms},
@@ -1084,6 +1085,7 @@ Call_Data_t Call_Concluder::create_call_data(Call *call, System *sys, const Conf
   call_info.priority             = call->get_priority();
   call_info.mode                 = call->get_mode();
   call_info.duplex               = call->get_duplex();
+  call_info.unit_to_unit         = call->is_unit_to_unit();
   call_info.tdma_slot            = call->get_tdma_slot();
   call_info.phase2_tdma          = call->get_phase2_tdma();
   call_info.transmission_list    = call->get_transmissions();
@@ -1124,6 +1126,10 @@ Call_Data_t Call_Concluder::create_call_data(Call *call, System *sys, const Conf
     call_info.talkgroup_alpha_tag   = tg->alpha_tag;
     call_info.talkgroup_description = tg->description;
     call_info.talkgroup_group       = tg->group;
+  } else if (call_info.unit_to_unit) {
+    // The talkgroup is a radio ID, label it so that these calls can be filtered after they are uploaded.
+    call_info.talkgroup_tag         = "Unit to Unit";
+    call_info.talkgroup_group       = "Unit to Unit";
   }
   // else: string members are value-initialized to "".
 
