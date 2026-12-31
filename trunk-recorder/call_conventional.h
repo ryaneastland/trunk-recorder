@@ -10,7 +10,7 @@ class Recorder;
 
 class Call_conventional : public Call_impl {
 public:
-  Call_conventional(long t, double f, System *s, Config c, double squelch_db, bool signal_detection);
+  Call_conventional(long t, double f, System *s, Config c, double squelch_db, bool signal_detection, unsigned long nac);
   time_t get_start_time();
   bool is_conventional() { return true; }
   void restart_call();
@@ -18,9 +18,11 @@ public:
   void recording_started();
   double get_squelch_db();
   bool get_signal_detection();
+  unsigned long get_nac();
 private:
   double squelch_db;
   bool signal_detection;
+  unsigned long nac;
 };
 
 #endif

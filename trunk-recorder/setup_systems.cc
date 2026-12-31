@@ -1,6 +1,6 @@
 #include "./setup_systems.h"
 using namespace std;
-bool setup_conventional_channel(System *system, double frequency, long channel_index, Config &config, gr::top_block_sptr &tb, std::vector<Source *> &sources, std::vector<Call *> &calls) {
+bool setup_conventional_channel(System *system, double frequency, long channel_index, Talkgroup *tg, Config &config, gr::top_block_sptr &tb, std::vector<Source *> &sources, std::vector<Call *> &calls) {
   bool channel_added = false;
   Source *source = NULL;
   float tone_freq = 0.0;
@@ -18,18 +18,21 @@ bool setup_conventional_channel(System *system, double frequency, long channel_i
 
       auto make_conv_call = [&](int slot) -> Call_conventional * {
         Call_conventional *c = NULL;
-        if (system->has_channel_file()) {
-          Talkgroup *tg = system->find_talkgroup_by_freq(frequency);
+        if (tg) {
           tone_freq = tg->tone;
           double sq = (tg->squelch_db != DB_UNSET) ? tg->squelch_db : system->get_squelch_db();
-          c = new Call_conventional(tg->number, tg->freq, system, config, sq, tg->signal_detection);
+          c = new Call_conventional(tg->number, tg->freq, system, config, sq, tg->signal_detection, tg->nac);
           c->set_talkgroup_tag(tg->alpha_tag);
         } else {
-          c = new Call_conventional(channel_index, frequency, system, config, system->get_squelch_db(), true);
+          c = new Call_conventional(channel_index, frequency, system, config, system->get_squelch_db(), true, 0);
         }
         c->set_tdma_slot(slot);
         return c;
       };
+
+      if (tg && (tg->nac != 0) && (system->get_system_type() != "conventionalP25")) {
+        BOOST_LOG_TRIVIAL(warning) << "[" << system->get_short_name() << "]\tNAC is only used by conventionalP25 systems, ignoring it for Talkgroup: " << tg->number;
+      }
 
       Call_conventional *call = make_conv_call(0);
 
@@ -97,7 +100,7 @@ bool setup_conventional_system(System *system, Config &config, gr::top_block_spt
     for (vector<Talkgroup *>::iterator tg_it = talkgroups.begin(); tg_it != talkgroups.end(); tg_it++) {
       Talkgroup *tg = *tg_it;
 
-      bool channel_added = setup_conventional_channel(system, tg->freq, tg->number, config, tb, sources, calls);
+      bool channel_added = setup_conventional_channel(system, tg->freq, tg->number, tg, config, tb, sources, calls);
 
       if (!channel_added) {
         BOOST_LOG_TRIVIAL(error) << "[" << system->get_short_name() << "]\t Unable to find a source for this conventional channel! Channel not added: " << format_freq(tg->freq) << " Talkgroup: " << tg->number;
@@ -112,7 +115,7 @@ bool setup_conventional_system(System *system, Config &config, gr::top_block_spt
     for (vector<double>::iterator chan_it = channels.begin(); chan_it != channels.end(); chan_it++) {
       double channel = *chan_it;
       ++channel_index;
-      bool channel_added = setup_conventional_channel(system, channel, channel_index, config, tb, sources, calls);
+      bool channel_added = setup_conventional_channel(system, channel, channel_index, NULL, config, tb, sources, calls);
 
       if (!channel_added) {
         BOOST_LOG_TRIVIAL(error) << "[" << system->get_short_name() << "]\t Unable to find a source for this conventional channel! Channel not added: " << format_freq(channel) << " Talkgroup: " << channel_index;

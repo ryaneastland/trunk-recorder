@@ -874,6 +874,7 @@ This file allows for you to specify additional information about conventional ch
 | Enable |        | Set to 'false' if you do not want this talkgroup/channel to created |
 | Signal Detector |    | Set to `false` if you do not want to use the Signal Detector for this channel. The Signal Detector scans a source's bandwidth and only enables a channel if a signal over a threshold is detected. If it not used, the channel will always be enabled and the Squelch will be running which uses more CPU. Default is `true`|
 | Squelch |    | Value in dB to use for the Squelch for this channel. If this is not set then the System Squelch value will be used instead. |
+| NAC |    | *conventionalP25 only* The NAC for the channel in hex, such as `293` or `0x293`. Only transmissions with this NAC will be recorded. If this is not set, transmissions with any NAC will be recorded. |
 
 A **Header Row** is required for the file, with a header provided for each of the columns that will be used. The columns can be in any order. For the Optional columns, if they are left blank for some of the rows, the default value will be used instead.
 
@@ -881,6 +882,13 @@ A **Header Row** is required for the file, with a header provided for each of th
 | --------- | --------- | -------- | ------------- | ---------------------- | ------ | ------ | ------------------- | ---- | ---- |
 | 300       | 462275000 | 94.8  | Town A Police | Town A Police Dispatch | Police | Town A |    |  false |  |
 | 325       | 462275000 | 151.4 | Town B DPW    | Town B Trash Dispatch  | DPW    | Town B | false   |  |  -50 |
+
+If several **conventionalP25** channels share a frequency but use different NACs, add a row for each one and give it its own **TG Number**. Each row gets its own recorder, so every additional row uses more CPU. NACs are always read as hex, so convert any that you have in decimal. See [channel-p25-nac.csv](https://github.com/TrunkRecorder/trunk-recorder/blob/master/examples/channel-p25-nac.csv) for the file below.
+
+| TG Number | Frequency | NAC | Alpha Tag | Description     |
+| --------- | --------- | --- | --------- | --------------- |
+| 101       | 162400000 | 293 | Site A    | Site A Dispatch |
+| 102       | 162400000 | 4A1 | Site B    | Site B Dispatch |
 
 
 ## unitTagsFile

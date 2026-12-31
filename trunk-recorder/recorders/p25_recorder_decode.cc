@@ -44,6 +44,10 @@ void p25_recorder_decode::set_xor_mask(const char *mask) {
   op25_frame_assembler->set_xormask(mask);
 }
 
+void p25_recorder_decode::set_nac(unsigned long nac) {
+  op25_frame_assembler->set_nac(nac);
+}
+
 void p25_recorder_decode::set_source(long src) {
   wav_sink->set_source(src);
 }
