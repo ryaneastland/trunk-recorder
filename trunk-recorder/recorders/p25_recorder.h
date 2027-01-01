@@ -59,6 +59,7 @@ public:
   virtual long elapsed() = 0;
   virtual Source *get_source() = 0;
   virtual void autotune() = 0;
+  virtual p25p2_slot_activity take_slot_activity() = 0;
 };
 
 #endif // ifndef P25_RECORDER_H

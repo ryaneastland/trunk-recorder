@@ -234,7 +234,15 @@ bool transmission_sink::open_internal(const char *filename) {
 
 void transmission_sink::set_source(long src) {
   std::string loghdr = log_header(d_current_call_short_name,d_current_call_num,d_current_call_talkgroup_display,d_current_call_freq);
-  if (curr_src_id == -1) {
+  if (!d_conventional && (d_sample_count == 0)) {
+    // Nothing has been recorded since the last transmission ended, so this GRANT is for whoever talks next. It replaces
+    // the ID from an earlier GRANT that no audio followed, such as a unit to unit reply that this site did not send out.
+    if (src != curr_src_id) {
+      BOOST_LOG_TRIVIAL(info) << loghdr << "Unit ID set via Control Channel, ext: " << src << "\tcurrent: " << curr_src_id << "\t samples: " << d_sample_count;
+    }
+    curr_src_id = src;
+    cached_src_id = -1;
+  } else if (curr_src_id == -1) {
 
     BOOST_LOG_TRIVIAL(info) << loghdr << "Unit ID set via Control Channel, ext: " << src << "\tcurrent: " << curr_src_id << "\t samples: " << d_sample_count;
 

@@ -22,6 +22,7 @@
 #define INCLUDED_P25P2_TDMA_H
 
 #include <stdint.h>
+#include <atomic>
 #include <deque>
 #include <vector>
 #include <gnuradio/msg_queue.h>
@@ -35,6 +36,7 @@
 #include "p25_crypt_algs.h"
 #include "op25_audio.h"
 #include "log_ts.h"
+#include "../include/op25_repeater/slot_activity.h"
 #include "imbe_vocoder/imbe_vocoder.h"
 
 #include "ezpwd/rs"
@@ -64,6 +66,7 @@ public:
 	long get_ptt_src_id();
 	long get_ptt_grp_id();
 	long get_encrypted_voice();
+	p25p2_slot_activity take_slot_activity();
 private:
 	p25p2_sync sync;
 	p25p2_duid duid;
@@ -71,6 +74,11 @@ private:
 	int write_bufp;
 	char write_buf[512];
 	int d_slotid;
+	// Written by the decoder's thread, read by take_slot_activity() from another
+	std::atomic<uint32_t> voice_bursts[2] = {{0}, {0}};
+	std::atomic<uint32_t> signalling_bursts[2] = {{0}, {0}};
+	std::atomic<uint32_t> unreadable_bursts{0};
+	void count_burst(int slot);
 	int d_tdma_slot_first_4v;
 	mbe_parms cur_mp;
 	mbe_parms prev_mp;

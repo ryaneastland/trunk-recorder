@@ -23,6 +23,7 @@
 #define INCLUDED_OP25_REPEATER_P25_FRAME_ASSEMBLER_H
 
 #include <op25_repeater/rx_status.h>
+#include <op25_repeater/slot_activity.h>
 #include <op25_repeater/api.h>
 #include <gnuradio/block.h>
 #include <gnuradio/msg_queue.h>
@@ -66,6 +67,8 @@ namespace gr {
       virtual  void clear_silence_frame_count() {};
       typedef void (*voice_codec_cb_t)(int codec_type, long tgid, uint32_t src_id, const uint32_t *params, int param_count, int errs, void *user_data);
       virtual void set_voice_codec_callback(voice_codec_cb_t cb, void *user_data) {};
+      // Phase 2 bursts received on both slots since the last call to this
+      virtual p25p2_slot_activity take_slot_activity() { return {}; }
     };
 
   } // namespace op25_repeater

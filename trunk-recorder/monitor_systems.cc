@@ -294,6 +294,21 @@ void manage_conventional_call(Call *call, Config &config) {
   }
 }
 
+// Shows whether the radio that was given the channel is heard on either slot, as some unit to unit replies never are.
+void log_unit_call_activity(Call *call) {
+  p25_recorder *recorder = dynamic_cast<p25_recorder *>(call->get_recorder());
+  if (!recorder || !call->is_unit_to_unit() || !call->get_phase2_tdma()) {
+    return;
+  }
+
+  p25p2_slot_activity activity = recorder->take_slot_activity();
+  std::string loghdr = log_header(call->get_short_name(), call->get_call_num(), call->get_talkgroup_display(), call->get_freq());
+  BOOST_LOG_TRIVIAL(info) << loghdr << "Unit call, granted to: " << call->get_current_source_id()
+                          << "\tslot 0 voice: " << activity.voice[0] << " signalling: " << activity.signalling[0]
+                          << "\tslot 1 voice: " << activity.voice[1] << " signalling: " << activity.signalling[1]
+                          << "\tunreadable: " << activity.unreadable;
+}
+
 void manage_calls(Config &config, std::vector<Call *> &calls) {
   bool ended_call = false;
   for (vector<Call *>::iterator it = calls.begin(); it != calls.end();) {
@@ -317,6 +332,7 @@ void manage_calls(Config &config, std::vector<Call *> &calls) {
 
     if (state == RECORDING) {
       Recorder *recorder = call->get_recorder();
+      log_unit_call_activity(call);
 
       // Stop the call if:
       // - there hasn't been an UPDATE for it on the Control Channel in X seconds AND the recorder hasn't written anything in X seconds

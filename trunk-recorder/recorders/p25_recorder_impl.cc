@@ -169,6 +169,10 @@ double p25_recorder_impl::since_last_write() {
   }
 }
 
+p25p2_slot_activity p25_recorder_impl::take_slot_activity() {
+  return qpsk_mod ? qpsk_p25_decode->take_slot_activity() : fsk4_p25_decode->take_slot_activity();
+}
+
 void p25_recorder_impl::process_message_queues() {
   if (qpsk_mod) {
     qpsk_p25_decode->check_message_queue();

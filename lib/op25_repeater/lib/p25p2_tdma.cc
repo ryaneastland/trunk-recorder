@@ -214,6 +214,27 @@ long p25p2_tdma::get_encrypted_voice() {
 	return ess;
 }
 
+// Bursts received on both slots since the last call, including the slot that is not being recorded.
+p25p2_slot_activity p25p2_tdma::take_slot_activity() {
+	p25p2_slot_activity a;
+	for (int i = 0; i < 2; i++) {
+		a.voice[i] = voice_bursts[i].exchange(0);
+		a.signalling[i] = signalling_bursts[i].exchange(0);
+	}
+	a.unreadable = unreadable_bursts.exchange(0);
+	return a;
+}
+
+void p25p2_tdma::count_burst(int slot) {
+	// Random bits often look like a valid burst type, so only trust it when the burst's own ISCH was readable too.
+	if (!sync.in_sync() || sync.last_rc() == -1 || burst_type < 0)
+		unreadable_bursts++;
+	else if (burst_type == 0 || burst_type == 6)
+		voice_bursts[slot]++;
+	else
+		signalling_bursts[slot]++;
+}
+
 p25p2_tdma::~p25p2_tdma()	// destructor
 {
 	delete[](tdma_xormask);
@@ -877,11 +898,13 @@ int p25p2_tdma::handle_packet(uint8_t dibits[], const uint64_t fs, bool skip_syn
 	packets++;
 	sync.check_confidence(dibits);
 	if (!skip_sync_check && !sync.in_sync()) { // this check only required while running legacy p25_frame_assembler
+		unreadable_bursts++;
 		return -1;                              // rx_sync has already found the frame sync; the first frame is always "out of sync" here
 	}
 	const uint8_t* burstp = &dibits[10];
 	uint8_t xored_burst[BURST_SIZE - 10];
 	burst_type = duid.duid_lookup(duid.extract_duid(burstp));
+	count_burst(which_slot[sync.tdma_slotid()]);
 	if ((burst_type != 13) && (which_slot[sync.tdma_slotid()] != d_slotid)) // only permit control channel or active slot
 		return -1;
 	for (int i=0; i<BURST_SIZE - 10; i++) {

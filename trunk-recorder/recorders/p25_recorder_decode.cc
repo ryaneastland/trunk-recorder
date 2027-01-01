@@ -28,7 +28,12 @@ void p25_recorder_decode::stop() {
   d_call = NULL;
 }
 
+p25p2_slot_activity p25_recorder_decode::take_slot_activity() {
+  return op25_frame_assembler->take_slot_activity();
+}
+
 void p25_recorder_decode::start(Call *call) {
+  take_slot_activity(); // drop anything counted during the last call
   levels->set_k(call->get_system()->get_digital_levels());
 
   if(call->get_phase2_tdma()){

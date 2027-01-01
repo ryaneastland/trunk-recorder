@@ -91,6 +91,7 @@ public:
       void clear_silence_frame_count();
       void clear();
       void set_voice_codec_callback(voice_codec_cb_t cb, void *user_data);
+      p25p2_slot_activity take_slot_activity() { return p2tdma.take_slot_activity(); }
       log_ts logts;
     };
 

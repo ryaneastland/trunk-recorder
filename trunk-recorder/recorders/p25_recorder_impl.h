@@ -111,6 +111,7 @@ public:
   long elapsed();
   Source *get_source();
   void autotune();
+  p25p2_slot_activity take_slot_activity();
 
 protected:
   State state;

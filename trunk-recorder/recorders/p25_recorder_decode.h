@@ -77,6 +77,7 @@ public:
   State get_state();
   gr::op25_repeater::p25_frame_assembler::sptr get_transmission_sink();
   void check_message_queue();
+  p25p2_slot_activity take_slot_activity();
 
 private:
   void handle_alias_message(const nlohmann::json& j);
